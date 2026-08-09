@@ -32,4 +32,22 @@ final readonly class Record
     {
         return $this->response?->status;
     }
+
+    public function asCompleted(
+        StoredResponse $response,
+        DateTimeImmutable $completedAt,
+        DateTimeImmutable $expiresAt,
+    ): self {
+        return new self(
+            id: $this->id,
+            key: $this->key,
+            scope: $this->scope,
+            fingerprint: $this->fingerprint,
+            state: RecordState::Completed,
+            response: $response,
+            createdAt: $this->createdAt,
+            updatedAt: $completedAt,
+            expiresAt: $expiresAt,
+        );
+    }
 }

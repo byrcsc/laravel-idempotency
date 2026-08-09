@@ -49,8 +49,8 @@ created the instant a key is first claimed and moves through three states:
 - **Completed.** The request finished with a `2xx` or `4xx` response. The
   response is stored, and every retry replays it verbatim with an
   `Idempotency-Replayed: true` header.
-- **Released.** The request failed with a `5xx` or an exception. The key is
-  freed so the client's retry executes again for real.
+- **Released.** The request returned outside `2xx`/`4xx` or threw an exception.
+  The key is freed so the client's retry executes again for real.
 
 A retry that reuses a key with a different payload never replays. It receives
 `422 Unprocessable Entity`, because a key must always mean one request. The
@@ -91,22 +91,22 @@ Route::post('/orders', StoreOrderController::class)
 ```
 request with Idempotency-Key
   ├─ new key ─────────────► execute ─► 2xx/4xx? store and complete
-  │                                    5xx/exception? release the key
+  │                                    other/exception? release the key
   ├─ same key, in flight ─► 409 Conflict + Retry-After
   ├─ same key, completed ─► replay stored response
   └─ same key, new body ──► 422 Unprocessable Entity
 ```
 
-Failures never poison a key. When a request throws or returns `5xx`, the
-record is released immediately and the next attempt starts fresh. A worker
-that dies mid-request cannot brick a key either: a record stuck in `pending`
-longer than `pending_ttl` (30 seconds by default) is treated as crashed and
-the next attempt takes over.
+Failures never poison a key. When a request throws or returns outside `2xx` and
+`4xx`, the record is released immediately and the next attempt starts fresh. A
+worker that dies mid-request cannot brick a key either: a record stuck in
+`pending` longer than `pending_ttl` (30 seconds by default) is treated as
+crashed and the next attempt takes over.
 
 If you prefer duplicates to wait for the original instead of receiving `409`,
 switch `on_in_progress` to `wait`. The duplicate polls until the original
 completes, then replays it. Waiting occupies a worker for its duration, so
-the timeout is capped and the default stays `reject`.
+the timeout is hard-capped at 10 seconds and the default stays `reject`.
 
 ## Configuration
 
@@ -118,6 +118,8 @@ The published `config/idempotency.php` covers, among others:
 - `ttl`: how long completed records replay. Defaults to 24 hours.
 - `pending_ttl`: how long a pending claim survives a crashed worker.
 - `on_in_progress`: `reject` (default) or `wait`.
+- `replay_when`: optional response callback overriding which status classes
+  complete a record. The default completes `2xx` and `4xx` responses.
 - `response.max_body_size`: responses larger than this (1 MiB by default)
   complete the key but are not stored for replay.
 - `response.encrypt`: encrypt stored response bodies at rest. Off by
@@ -132,9 +134,9 @@ not fit:
   `Idempotency-Key` header, treated as an opaque string of 1 to 255
   characters.
 - **Fingerprint resolver**: what makes two requests "the same request".
-  Default: a SHA-256 of the method, path, query string, `Content-Type`, and
-  raw body bytes. No other headers, so volatile headers cannot cause false
-  conflicts.
+  Default: a SHA-256 of the length-prefixed method, path, query string,
+  `Content-Type`, and raw body bytes. No other headers, so volatile headers
+  cannot cause false conflicts.
 - **Scope resolver**: who a key belongs to. Default: the authenticated user
   ID, or the session ID for guests.
 

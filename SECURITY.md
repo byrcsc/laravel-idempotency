@@ -15,8 +15,14 @@ report will be acknowledged and handled privately before a coordinated release.
 ## Trust boundary
 
 Idempotency records can contain response data and must never cross an actor's
-authorization boundary. The package's scoping and stored-response controls are
-security features. Their precise guarantees are documented as those features
-are implemented.
+authorization boundary. The default scope is the authenticated user ID, or the
+session ID for a guest. Guest routes must therefore use session middleware. A
+guest request without a session fails closed instead of falling back to a
+shared scope.
+
+Custom scope resolvers are security controls. Never return a global scope unless
+every caller in that scope is authorized to receive every other caller's stored
+response. Reusing a key in a global scope can otherwise disclose another
+caller's status, headers, and response body.
 
 [private-reporting]: https://github.com/byrcsc/laravel-idempotency/security/advisories/new

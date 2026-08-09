@@ -19,6 +19,7 @@ return [
     ],
 
     'on_in_progress' => 'reject',
+    'replay_when' => null,
     'wait' => [
         'timeout' => 5,
         'poll_interval_ms' => 150,
