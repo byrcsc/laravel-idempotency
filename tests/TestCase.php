@@ -11,4 +11,11 @@ abstract class TestCase extends Orchestra
     {
         return [IdempotencyServiceProvider::class];
     }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        $migration = include __DIR__.'/../database/migrations/create_idempotency_records_table.php.stub';
+        $migration->down();
+        $migration->up();
+    }
 }
