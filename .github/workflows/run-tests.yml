@@ -1,0 +1,104 @@
+name: run-tests
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        php: ['8.3', '8.4']
+        laravel: ['12.*', '13.*']
+        include:
+          - laravel: '12.*'
+            testbench: '10.*'
+          - laravel: '13.*'
+            testbench: '11.*'
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, mbstring, pdo_sqlite
+          coverage: none
+      - name: Install dependencies
+        run: |
+          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+          composer update --prefer-dist --no-interaction
+      - name: Run tests
+        run: composer test
+
+  database-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        database: [sqlite, mysql, pgsql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: idempotency
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -ppassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: idempotency
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    name: Database contract - ${{ matrix.database }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite
+          coverage: none
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction
+      - name: Configure database
+        run: |
+          echo "DB_CONNECTION=${{ matrix.database }}" >> "$GITHUB_ENV"
+          if [ "${{ matrix.database }}" = "mysql" ]; then
+            echo "DB_HOST=127.0.0.1" >> "$GITHUB_ENV"
+            echo "DB_PORT=3306" >> "$GITHUB_ENV"
+            echo "DB_DATABASE=idempotency" >> "$GITHUB_ENV"
+            echo "DB_USERNAME=root" >> "$GITHUB_ENV"
+            echo "DB_PASSWORD=password" >> "$GITHUB_ENV"
+          fi
+          if [ "${{ matrix.database }}" = "pgsql" ]; then
+            echo "DB_HOST=127.0.0.1" >> "$GITHUB_ENV"
+            echo "DB_PORT=5432" >> "$GITHUB_ENV"
+            echo "DB_DATABASE=idempotency" >> "$GITHUB_ENV"
+            echo "DB_USERNAME=postgres" >> "$GITHUB_ENV"
+            echo "DB_PASSWORD=password" >> "$GITHUB_ENV"
+          fi
+      - name: Run database contract tests
+        run: vendor/bin/pest tests/DatabaseStoreTest.php tests/DatabaseConcurrencyTest.php

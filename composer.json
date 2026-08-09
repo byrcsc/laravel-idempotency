@@ -1,0 +1,89 @@
+{
+    "name": "byrcsc/laravel-idempotency",
+    "description": "Make retried Laravel requests safe.",
+    "keywords": [
+        "byrcsc",
+        "idempotency",
+        "laravel"
+    ],
+    "homepage": "https://github.com/byrcsc/laravel-idempotency",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ryan Catapang",
+            "role": "Full-Stack Engineer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/byrcsc/laravel-idempotency/issues",
+        "forum": "https://github.com/byrcsc/laravel-idempotency/discussions",
+        "docs": "https://github.com/byrcsc/laravel-idempotency#readme",
+        "security": "https://github.com/byrcsc/laravel-idempotency/security/policy",
+        "source": "https://github.com/byrcsc/laravel-idempotency"
+    },
+    "funding": [
+        {
+            "type": "buy_me_a_coffee",
+            "url": "https://www.buymeacoffee.com/ryancatapang"
+        }
+    ],
+    "require": {
+        "ext-mbstring": "*",
+        "php": "^8.3",
+        "illuminate/contracts": "^12.0||^13.0",
+        "illuminate/database": "^12.0||^13.0",
+        "illuminate/http": "^12.0||^13.0",
+        "illuminate/routing": "^12.0||^13.0",
+        "illuminate/support": "^12.0||^13.0",
+        "spatie/laravel-package-tools": "^1.16"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.24",
+        "nunomaduro/collision": "^8.8",
+        "orchestra/testbench": "^10.0||^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-arch": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Byrcsc\\Idempotency\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Byrcsc\\Idempotency\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": "@composer run prepare",
+        "prepare": "@php vendor/bin/testbench package:discover --ansi",
+        "analyse": "vendor/bin/phpstan analyse",
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "format": "vendor/bin/pint",
+        "build": "@php vendor/bin/testbench workbench:build --ansi",
+        "clear": "@php vendor/bin/testbench package:purge-skeleton --ansi"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Byrcsc\\Idempotency\\IdempotencyServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
